@@ -1,11 +1,13 @@
 import express from "express";
 import { createServer } from "node:http";
-import { server as wisp } from "wisp-server-node";
+import wispPkg from "wisp-server-node"; // <-- Fixed import
 import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { epoxyPath } from "@mercuryworkshop/epoxy-transport";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const wisp = wispPkg.server; // <-- Fixed export
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
