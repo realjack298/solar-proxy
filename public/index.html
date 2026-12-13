@@ -384,11 +384,20 @@
                     // Initialize BareMux and load URL
             navigator.serviceWorker.ready.then(async () => {
                 try {
-                    const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+            // Initialize BareMux and load URL
+            navigator.serviceWorker.ready.then(async () => {
+                try {
+                    const connection = new BareMux.BareMuxConnection("https://cdn.jsdelivr.net/npm/@mercuryworkshop/bare-mux@2.1.8/dist/worker.js");
                     let wispUrl = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
-                    if ((await connection.getTransport()) !== "/epoxy/index.mjs") {
-                        await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
-                    }
+                    await connection.setTransport("https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@2.1.28/dist/index.mjs", [{ wisp: wispUrl }]);
+                    
+                    currentTab.iframe.src = __uv$config.prefix + __uv$config.encodeUrl(url);
+                } catch(e) { 
+                    console.error(e);
+                    document.getElementById('loading-overlay').classList.remove('active');
+                    document.getElementById('error-overlay').classList.add('active');
+                }
+            });
                     currentTab.iframe.src = __uv$config.prefix + __uv$config.encodeUrl(url);
                 } catch(e) { 
                     console.error(e);
