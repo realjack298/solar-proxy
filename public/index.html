@@ -381,8 +381,8 @@
                 }
             }, 5000);
 
-            // Initialize BareMux and load URL
-            registerSW().then(async () => {
+                    // Initialize BareMux and load URL
+            navigator.serviceWorker.ready.then(async () => {
                 try {
                     const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
                     let wispUrl = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
