@@ -1,72 +1,34 @@
-import { join } from "node:path";
-import { hostname } from "node:os";
-import { createServer } from "node:http";
 import express from "express";
-import wisp from "wisp-server-node";
+import { createServer } from "node:http";
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+// Make sure this matches what you actually have in package.json
+import { server as wisp } from "wisp-server-node"; 
 
-import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
-import { epoxyPath } from "@mercuryworkshop/epoxy-transport";
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const app = express();
-// Load our publicPath first and prioritize it over UV.
-app.use(express.static("./public"));
-// Load vendor files last.
-// The vendor's uv.config.js won't conflict with our uv.config.js inside the publicPath directory.
-app.use("/uv/", express.static(uvPath));
-app.use("/epoxy/", express.static(epoxyPath));
-app.use("/baremux/", express.static(baremuxPath));
+const server = createServer(app);
 
-// Error for everything else
+// 1. Serve static files using an ABSOLUTE path
+app.use(express.static(join(__dirname, '../public')));
+
+// 2. Fallback to index.html (using absolute path to fix the res.sendFile crash)
 app.use((req, res) => {
-	res.status(404);
-	res.sendFile("./public/404.html");
+    res.sendFile(join(__dirname, '../public/index.html'));
 });
 
-const server = createServer();
-
-server.on("request", (req, res) => {
-	res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-	res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
-	app(req, res);
-});
+// 3. Attach the Wisp server to handle the proxy traffic
 server.on("upgrade", (req, socket, head) => {
-	if (req.url.endsWith("/wisp/")) {
-		wisp.routeRequest(req, socket, head);
-		return;
-	} 
-	socket.end();
+    if (req.url.endsWith("/wisp/")) {
+        wisp.routeRequest(req, socket, head);
+    } else {
+        socket.end();
+    }
 });
 
-let port = parseInt(process.env.PORT || "");
-
-if (isNaN(port)) port = 8080;
-
-server.on("listening", () => {
-	const address = server.address();
-
-	// by default we are listening on 0.0.0.0 (every interface)
-	// we just need to list a few
-	console.log("Listening on:");
-	console.log(`\thttp://localhost:${address.port}`);
-	console.log(`\thttp://${hostname()}:${address.port}`);
-	console.log(
-		`\thttp://${
-			address.family === "IPv6" ? `[${address.address}]` : address.address
-		}:${address.port}`
-	);
-});
-
-// https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
-
-function shutdown() {
-	console.log("SIGTERM signal received: closing HTTP server");
-	server.close();
-	process.exit(0);
-}
-
-server.listen({
-	port,
+// 4. CRITICAL: Listen on 0.0.0.0 so Fly.io can see it
+server.listen(8080, "0.0.0.0", () => {
+    console.log("Server listening on 0.0.0.0:8080");
 });
