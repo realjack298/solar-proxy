@@ -3,7 +3,8 @@ import { createServer } from "node:http";
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 // Make sure this matches what you actually have in package.json
-import { server as wisp } from "wisp-server-node"; 
+import wispPkg from "wisp-server-node";
+const { server: wisp } = wispPkg;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
